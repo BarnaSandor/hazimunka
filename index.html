@@ -45,7 +45,6 @@
             background-color: #f8fafc;
             -webkit-tap-highlight-color: transparent;
         }
-        /* Egyedi görgetősáv a sablonokhoz mobilon */
         .no-scrollbar::-webkit-scrollbar {
             display: none;
         }
@@ -53,11 +52,9 @@
             -ms-overflow-style: none;
             scrollbar-width: none;
         }
-        /* Sima animáció az aránycsíkhoz */
         .balance-bar-transition {
             transition: width 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
         }
-        /* Modal animáció */
         @keyframes modalPop {
             0% { opacity: 0; transform: scale(0.95); }
             100% { opacity: 1; transform: scale(1); }
@@ -65,7 +62,6 @@
         .modal-pop {
             animation: modalPop 0.2s ease-out forwards;
         }
-        /* Toast animáció */
         @keyframes toastSlide {
             0% { opacity: 0; transform: translate(-50%, 20px); }
             100% { opacity: 1; transform: translate(-50%, 0); }
@@ -74,35 +70,57 @@
             animation: toastSlide 0.25s ease-out forwards;
         }
     </style>
+
+    <!-- =====================================================================
+         FIREBASE REALTIME DATABASE KONFIGURÁCIÓ (GitHub Pages / saját tárhely)
+         Másold be ide a Firebase Console -> Project settings -> Your apps
+         alatt kapott adatokat, ha két telefon között valós idejű szinkront akarsz.
+         Ha üresen hagyod (apiKey: ""), az app automatikusan helyi/offline módban
+         (localStorage) fut, hibaüzenet-özön nélkül.
+    ====================================================================== -->
+    <script>
+        window.HAZIMUNKA_FIREBASE_CONFIG = {
+            apiKey: "",
+            authDomain: "",
+            databaseURL: "",
+            projectId: "",
+            storageBucket: "",
+            messagingSenderId: "",
+            appId: ""
+        };
+    </script>
 </head>
 <body class="text-slate-800 min-h-screen flex flex-col">
 
     <!-- Fejléc -->
     <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
-        <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-            <div class="flex items-center gap-2.5">
-                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-p1-500 to-p2-500 flex items-center justify-center text-white shadow-sm">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-p1-500 to-p2-500 flex items-center justify-center text-white shadow-sm shrink-0">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path>
                     </svg>
                 </div>
-                <div>
-                    <h1 class="font-bold text-lg leading-tight tracking-tight text-slate-900">Házimunka Napló</h1>
+                <div class="min-w-0">
+                    <h1 class="font-bold text-base sm:text-lg leading-tight tracking-tight text-slate-900 truncate">Házimunka Napló</h1>
                     <p class="text-[11px] font-medium text-slate-500 hidden sm:block">Közös egyenleg & statisztika</p>
                 </div>
             </div>
 
-            <div class="flex items-center gap-2">
-                <!-- Élő szinkronizáció és háztartás kód jelző -->
-                <button id="openRoomBtn" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/80 active:scale-95 transition" title="Háztartás kód megosztása vagy váltása">
-                    <span id="syncDot" class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                    <span id="headerRoomCode" class="font-mono tracking-wider text-emerald-800">------</span>
-                    <svg class="w-3.5 h-3.5 text-emerald-600 hidden sm:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
-                    </svg>
+            <div class="flex items-center gap-2 shrink-0">
+                <!-- Szinkron / Háztartás kód gomb -->
+                <button id="openRoomBtn" type="button" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-bold border active:scale-95 transition" title="Háztartás kód és felhő beállítások">
+                    <span id="syncDot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+                    <span id="syncModeLabel" class="hidden md:inline">Helyi mód</span>
+                    <span id="headerRoomCode" class="font-mono tracking-wider">------</span>
                 </button>
-                <!-- Nevek szerkesztése gomb -->
-                <button id="openSettingsBtn" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 active:scale-95 transition">
+                <!-- Sablonkezelő gomb -->
+                <button id="openTemplatesHeaderBtn" type="button" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 active:scale-95 transition" title="Gyors sablonok szerkesztése">
+                    <span>✨</span>
+                    <span class="hidden sm:inline">Sablonok</span>
+                </button>
+                <!-- Beállítások gomb -->
+                <button id="openSettingsBtn" type="button" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 active:scale-95 transition" title="Nevek és adatkezelés">
                     <svg class="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
                         <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
@@ -112,6 +130,19 @@
             </div>
         </div>
     </header>
+
+    <!-- Finom offline / helyi mód sáv (csak ha nincs aktív Firebase szinkron) -->
+    <div id="offlineBanner" class="bg-amber-50 border-b border-amber-200/80 text-amber-900">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-2">
+                <span class="inline-block w-2 h-2 rounded-full bg-amber-500 shrink-0"></span>
+                <span><strong>Helyi / offline mód:</strong> az adatok ezen az eszközön (<code>localStorage</code>) mentődnek. Több eszköz közötti szinkronhoz állíts be Firebase Realtime Database kulcsot.</span>
+            </div>
+            <button id="bannerConfigureBtn" type="button" class="self-start sm:self-auto font-bold underline hover:text-amber-700 whitespace-nowrap">
+                Kód & Firebase beállítása
+            </button>
+        </div>
+    </div>
 
     <!-- Fő tartalom -->
     <main class="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8 w-full flex-1 space-y-6">
@@ -124,18 +155,17 @@
                     <p id="statusMessage" class="text-sm font-medium text-slate-500 mt-0.5">Számolás...</p>
                 </div>
 
-                <!-- Időszak szűrő (fülek) -->
+                <!-- Időszak szűrő -->
                 <div class="inline-flex p-1 bg-slate-100 rounded-xl self-start sm:self-auto" role="group" aria-label="Időszak szűrő">
-                    <button data-period="today" class="period-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition">Ma</button>
-                    <button data-period="week" class="period-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition">Hét</button>
-                    <button data-period="month" class="period-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition">Hónap</button>
-                    <button data-period="all" class="period-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition">Összes</button>
+                    <button type="button" data-period="today" class="period-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition">Ma</button>
+                    <button type="button" data-period="week" class="period-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition">Hét</button>
+                    <button type="button" data-period="month" class="period-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition">Hónap</button>
+                    <button type="button" data-period="all" class="period-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition">Összes</button>
                 </div>
             </div>
 
             <!-- Két személy statisztika kártyái -->
             <div class="grid grid-cols-2 gap-3 sm:gap-5 mb-5">
-                <!-- 1. személy (Én) -->
                 <div class="rounded-2xl bg-p1-50 border border-p1-100 p-4 sm:p-5 relative overflow-hidden">
                     <div class="flex items-center justify-between mb-1">
                         <span id="statNameP1" class="font-bold text-p1-700 text-sm sm:text-base truncate">Én</span>
@@ -150,7 +180,6 @@
                     </p>
                 </div>
 
-                <!-- 2. személy (Asszony) -->
                 <div class="rounded-2xl bg-p2-50 border border-p2-100 p-4 sm:p-5 relative overflow-hidden">
                     <div class="flex items-center justify-between mb-1">
                         <span id="statNameP2" class="font-bold text-p2-700 text-sm sm:text-base truncate">Asszony</span>
@@ -166,18 +195,17 @@
                 </div>
             </div>
 
-            <!-- Vizuális aránycsík (Tug-of-war) -->
+            <!-- Vizuális aránycsík -->
             <div class="relative pt-1">
                 <div class="w-full h-4 sm:h-5 bg-slate-100 rounded-full overflow-hidden flex shadow-inner">
                     <div id="barP1" class="h-full bg-gradient-to-r from-p1-500 to-p1-600 balance-bar-transition" style="width: 50%"></div>
                     <div id="barP2" class="h-full bg-gradient-to-r from-p2-500 to-p2-600 balance-bar-transition" style="width: 50%"></div>
                 </div>
-                <!-- Középső egyensúly jelző -->
                 <div class="absolute top-0 bottom-0 left-1/2 -translate-x-1/2 w-0.5 bg-white/90 shadow pointer-events-none"></div>
             </div>
         </section>
 
-        <!-- Kétoszlopos elrendezés asztali gépen: Naplózás + Előzmények -->
+        <!-- Kétoszlopos elrendezés -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
             <!-- 2. Gyors hozzáadás / Naplózás panel -->
@@ -203,9 +231,19 @@
                         </div>
                     </div>
 
-                    <!-- Gyors sablonok -->
+                    <!-- Gyors sablonok + gyors kezelő gombok -->
                     <div>
-                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Gyors sablonok</label>
+                        <div class="flex items-center justify-between gap-2 mb-2">
+                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-500">Gyors sablonok</label>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" id="quickAddTemplateBtn" class="px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[11px] font-bold border border-emerald-200/80 transition">
+                                    + Új sablon
+                                </button>
+                                <button type="button" id="quickManageTemplatesBtn" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold transition">
+                                    Szerkesztés
+                                </button>
+                            </div>
+                        </div>
                         <div id="templateContainer" class="flex flex-wrap gap-1.5">
                             <!-- JS tölti fel -->
                         </div>
@@ -218,7 +256,7 @@
                             class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-slate-400 focus:ring-2 focus:ring-slate-200 outline-none text-sm font-medium transition">
                     </div>
 
-                    <!-- Pontérték / Nehézség & Dátum -->
+                    <!-- Pontérték & Dátum -->
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                             <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Pontérték (1–5)</label>
@@ -247,7 +285,7 @@
                 </form>
             </section>
 
-            <!-- 3. Elvégzett feladatok listája (Napló) -->
+            <!-- 3. Elvégzett feladatok listája -->
             <section class="lg:col-span-7 bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200/80">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
                     <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
@@ -255,20 +293,15 @@
                         <span id="logCountBadge" class="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">0</span>
                     </h2>
 
-                    <!-- Szűrő személyre -->
                     <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-                        <button data-person-filter="all" class="person-filter-btn px-3 py-1 rounded-lg text-xs font-semibold transition whitespace-nowrap">Mindenki</button>
-                        <button data-person-filter="p1" id="filterNameP1" class="person-filter-btn px-3 py-1 rounded-lg text-xs font-semibold transition whitespace-nowrap">Én</button>
-                        <button data-person-filter="p2" id="filterNameP2" class="person-filter-btn px-3 py-1 rounded-lg text-xs font-semibold transition whitespace-nowrap">Asszony</button>
+                        <button type="button" data-person-filter="all" class="person-filter-btn px-3 py-1 rounded-lg text-xs font-semibold transition whitespace-nowrap">Mindenki</button>
+                        <button type="button" data-person-filter="p1" id="filterNameP1" class="person-filter-btn px-3 py-1 rounded-lg text-xs font-semibold transition whitespace-nowrap">Én</button>
+                        <button type="button" data-person-filter="p2" id="filterNameP2" class="person-filter-btn px-3 py-1 rounded-lg text-xs font-semibold transition whitespace-nowrap">Asszony</button>
                     </div>
                 </div>
 
-                <!-- Lista konténer -->
-                <div id="choreList" class="space-y-2.5">
-                    <!-- JS tölti fel -->
-                </div>
+                <div id="choreList" class="space-y-2.5"></div>
 
-                <!-- Üres állapot -->
                 <div id="emptyState" class="hidden py-12 text-center">
                     <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3 text-2xl">✨</div>
                     <p class="font-semibold text-slate-700 text-sm">Még nincs bejegyzés ebben a nézetben.</p>
@@ -281,68 +314,131 @@
 
     <!-- Lábléc -->
     <footer class="max-w-5xl mx-auto px-4 sm:px-6 py-6 text-center text-xs text-slate-400">
-        Az adatok valós időben szinkronizálódnak a közös háztartás kódja alatt.
+        Házimunka Napló · Automatikus helyi mentés + opcionális Firebase Realtime Database szinkron.
     </footer>
 
-    <!-- Közös Háztartás Kód Modal (Csatlakozás / Létrehozás / Megosztás) -->
-    <div id="roomModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
-        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-xl border border-slate-100 modal-pop">
-            <div class="flex items-center justify-between mb-4">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-p1-500 to-p2-500 flex items-center justify-center text-white shadow-sm">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path>
-                        </svg>
-                    </div>
-                    <div>
-                        <h3 class="text-lg font-bold text-slate-900 leading-tight">Közös Háztartás</h3>
-                        <p class="text-xs text-slate-500">Valós idejű szinkron több eszközön</p>
-                    </div>
+    <!-- Sablonkezelő Modal -->
+    <div id="templatesModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+        <div class="bg-white rounded-3xl max-w-xl w-full p-6 shadow-xl border border-slate-100 modal-pop max-h-[90vh] flex flex-col">
+            <div class="flex items-center justify-between mb-4 shrink-0">
+                <div>
+                    <h3 class="text-lg font-bold text-slate-900">Gyors sablonok kezelése</h3>
+                    <p class="text-xs text-slate-500">Adj hozzá új sablont, szerkeszd a meglévőket, vagy állítsd vissza az alapértelmezetteket.</p>
                 </div>
-                <button id="closeRoomBtn" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 transition hidden">
+                <button type="button" id="closeTemplatesBtn" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 transition">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
                     </svg>
                 </button>
             </div>
 
-            <!-- Aktuális kód kártya (ha már csatlakozva van) -->
-            <div id="currentRoomCard" class="hidden mb-5 p-4 rounded-2xl bg-emerald-50 border border-emerald-200">
-                <p class="text-xs font-bold uppercase tracking-wider text-emerald-700 mb-1">Aktív háztartás kódja</p>
-                <div class="flex items-center justify-between gap-2">
-                    <span id="modalRoomCodeDisplay" class="font-mono text-2xl font-extrabold tracking-widest text-emerald-900">------</span>
-                    <button type="button" id="copyRoomCodeBtn" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition active:scale-95 flex items-center gap-1.5">
-                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
-                        </svg>
-                        Másolás
+            <!-- Új sablon / Sablon szerkesztése űrlap -->
+            <form id="templateForm" class="bg-slate-50 border border-slate-200/80 rounded-2xl p-4 mb-4 shrink-0 space-y-3">
+                <div class="flex items-center justify-between">
+                    <span id="templateFormTitle" class="text-xs font-bold uppercase tracking-wider text-slate-600">Új sablon hozzáadása</span>
+                    <button type="button" id="cancelTemplateEditBtn" class="hidden text-xs font-semibold text-slate-500 hover:text-slate-800 underline">
+                        Mégse
                     </button>
                 </div>
-                <p class="text-[11px] text-emerald-700/80 mt-2">Küldd el ezt a kódot a párodnak, hogy ugyanahhoz a listához csatlakozzon!</p>
-            </div>
-
-            <!-- Csatlakozás meglévőhöz -->
-            <form id="joinRoomForm" class="space-y-3 mb-4">
-                <label for="joinCodeInput" class="block text-xs font-bold uppercase tracking-wider text-slate-500">Csatlakozás kóddal</label>
-                <div class="flex gap-2">
-                    <input type="text" id="joinCodeInput" maxlength="6" placeholder="Pl. AB12CD" required
-                        class="flex-1 px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-slate-400 outline-none text-sm font-mono font-bold uppercase tracking-widest transition">
-                    <button type="submit" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold transition active:scale-95 shrink-0">
-                        Csatlakozás
+                <div class="grid grid-cols-12 gap-2.5">
+                    <div class="col-span-3 sm:col-span-2">
+                        <label for="tplIconInput" class="block text-[11px] font-semibold text-slate-500 mb-1">Ikon</label>
+                        <input type="text" id="tplIconInput" maxlength="4" value="🧽" required
+                            class="w-full px-2.5 py-2 rounded-xl bg-white border border-slate-200 text-center text-base outline-none focus:border-slate-400">
+                    </div>
+                    <div class="col-span-6 sm:col-span-7">
+                        <label for="tplNameInput" class="block text-[11px] font-semibold text-slate-500 mb-1">Feladat neve</label>
+                        <input type="text" id="tplNameInput" maxlength="32" placeholder="Pl. Ablaktisztítás" required
+                            class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-sm font-medium outline-none focus:border-slate-400">
+                    </div>
+                    <div class="col-span-3">
+                        <label for="tplPointsInput" class="block text-[11px] font-semibold text-slate-500 mb-1">Pont (1–5)</label>
+                        <select id="tplPointsInput" class="w-full px-2.5 py-2 rounded-xl bg-white border border-slate-200 text-sm font-bold outline-none focus:border-slate-400">
+                            <option value="1">1 p</option>
+                            <option value="2" selected>2 p</option>
+                            <option value="3">3 p</option>
+                            <option value="4">4 p</option>
+                            <option value="5">5 p</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="flex justify-end">
+                    <button type="submit" id="saveTemplateBtn" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold transition">
+                        Sablon mentése
                     </button>
                 </div>
             </form>
 
-            <div class="relative flex py-2 items-center mb-4">
-                <div class="flex-grow border-t border-slate-200"></div>
-                <span class="flex-shrink mx-3 text-xs font-semibold text-slate-400">vagy</span>
-                <div class="flex-grow border-t border-slate-200"></div>
+            <!-- Sablonok listája -->
+            <div id="templateEditorList" class="overflow-y-auto space-y-2 pr-1 flex-1"></div>
+
+            <!-- Lábléc gombok -->
+            <div class="flex items-center justify-between gap-3 pt-4 mt-4 border-t border-slate-100 shrink-0">
+                <button type="button" id="resetTemplatesBtn" class="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold transition">
+                    Alapértelmezettek visszaállítása
+                </button>
+                <button type="button" id="doneTemplatesBtn" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs sm:text-sm font-bold transition">
+                    Kész
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Közös Háztartás & Firebase Modal -->
+    <div id="roomModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-xl border border-slate-100 modal-pop max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <h3 class="text-lg font-bold text-slate-900 leading-tight">Háztartás & Szinkron</h3>
+                    <p id="roomModalSubtitle" class="text-xs text-slate-500">Helyi mód (localStorage)</p>
+                </div>
+                <button type="button" id="closeRoomBtn" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
             </div>
 
-            <!-- Új háztartás létrehozása -->
-            <button type="button" id="createRoomBtn" class="w-full py-3 rounded-2xl bg-gradient-to-r from-p1-500 to-p2-500 hover:opacity-95 text-white font-bold text-sm shadow-sm transition active:scale-[0.98]">
-                + Új közös háztartás létrehozása
+            <!-- Aktív kód -->
+            <div class="mb-4 p-4 rounded-2xl bg-slate-50 border border-slate-200">
+                <p class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Aktív háztartás kód</p>
+                <div class="flex items-center justify-between gap-2">
+                    <span id="modalRoomCodeDisplay" class="font-mono text-2xl font-extrabold tracking-widest text-slate-900">------</span>
+                    <button type="button" id="copyRoomCodeBtn" class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
+                        Másolás
+                    </button>
+                </div>
+            </div>
+
+            <!-- Csatlakozás / Új kód -->
+            <form id="joinRoomForm" class="space-y-2 mb-3">
+                <label for="joinCodeInput" class="block text-xs font-bold uppercase tracking-wider text-slate-500">Csatlakozás másik kódhoz</label>
+                <div class="flex gap-2">
+                    <input type="text" id="joinCodeInput" maxlength="6" placeholder="Pl. AB12CD" required
+                        class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white outline-none text-sm font-mono font-bold uppercase tracking-widest">
+                    <button type="submit" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold transition shrink-0">
+                        Belépés
+                    </button>
+                </div>
+            </form>
+
+            <button type="button" id="createRoomBtn" class="w-full py-2.5 rounded-2xl bg-gradient-to-r from-p1-500 to-p2-500 hover:opacity-95 text-white font-bold text-sm shadow-sm transition mb-5">
+                + Új 6 karakteres kód generálása
             </button>
+
+            <!-- Opcionális Firebase Realtime Database kulcsok mentése helyben -->
+            <form id="firebaseConfigForm" class="space-y-2.5 pt-4 border-t border-slate-100">
+                <div class="flex items-center justify-between">
+                    <label class="text-xs font-bold uppercase tracking-wider text-slate-500">Firebase Realtime DB (opcionális)</label>
+                    <button type="button" id="clearFirebaseConfigBtn" class="text-[11px] font-semibold text-rose-600 hover:underline">Törlés</button>
+                </div>
+                <input type="text" id="fbApiKey" placeholder="apiKey" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono outline-none">
+                <input type="text" id="fbDatabaseUrl" placeholder="databaseURL (pl. https://...-default-rtdb.firebaseio.com)" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono outline-none">
+                <input type="text" id="fbProjectId" placeholder="projectId" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono outline-none">
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold transition">
+                    Firebase beállítás mentése és csatlakozás
+                </button>
+            </form>
         </div>
     </div>
 
@@ -351,7 +447,7 @@
         <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-xl border border-slate-100 modal-pop">
             <div class="flex items-center justify-between mb-5">
                 <h3 class="text-lg font-bold text-slate-900">Beállítások</h3>
-                <button id="closeSettingsBtn" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 transition">
+                <button type="button" id="closeSettingsBtn" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 transition">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
                     </svg>
@@ -376,17 +472,18 @@
 
             <hr class="my-5 border-slate-100">
 
-            <!-- Veszélyes zóna: Adatok törlése -->
-            <div>
-                <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Adatkezelés</h4>
-                <button id="clearAllDataBtn" class="w-full py-2.5 px-4 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-semibold text-sm transition border border-rose-100">
+            <div class="space-y-2">
+                <button type="button" id="openTemplatesFromSettingsBtn" class="w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-sm transition">
+                    ✨ Gyors sablonok szerkesztése
+                </button>
+                <button type="button" id="clearAllDataBtn" class="w-full py-2.5 px-4 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-semibold text-sm transition border border-rose-100">
                     Összes bejegyzés törlése
                 </button>
             </div>
         </div>
     </div>
 
-    <!-- Saját Megerősítő Modal (alert/confirm helyett) -->
+    <!-- Saját Megerősítő Modal -->
     <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
         <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-xl border border-slate-100 modal-pop text-center">
             <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-3">
@@ -397,8 +494,8 @@
             <h3 id="confirmTitle" class="text-base font-bold text-slate-900 mb-1">Biztosan törlöd?</h3>
             <p id="confirmMessage" class="text-sm text-slate-500 mb-5">Ez a művelet nem vonható vissza.</p>
             <div class="grid grid-cols-2 gap-3">
-                <button id="confirmCancelBtn" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition">Mégse</button>
-                <button id="confirmAcceptBtn" class="py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm transition">Törlés</button>
+                <button type="button" id="confirmCancelBtn" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition">Mégse</button>
+                <button type="button" id="confirmAcceptBtn" class="py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm transition">Törlés</button>
             </div>
         </div>
     </div>
@@ -410,50 +507,43 @@
 
     <script type="module">
         /**
-         * Házimunka Napló & Egyenleg Alkalmazás
-         * Valós idejű szinkronizációval (Firebase Firestore) közös háztartás-kód alapján.
+         * Házimunka Napló & Egyenleg
+         * - Szerkeszthető, bővíthető és visszaállítható gyors sablonok
+         * - Automatikus localStorage mentés és offline fallback mód
+         * - Opcionális Firebase Realtime Database szinkronizáció 6 karakteres háztartás-kóddal
          */
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, onSnapshot, collection, addDoc, deleteDoc, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { initializeApp, getApps, deleteApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getDatabase, ref, set, push, remove, onValue, off } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
 
-        // Globális környezeti változók
-        const appId = typeof __app_id !== 'undefined' ? __app_id : 'hazimunka-naplo-app';
-        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+        const STORAGE_KEYS = {
+            ROOM_CODE: 'hazimunka_room_code_v2',
+            FB_CONFIG: 'hazimunka_firebase_config_v2',
+            STATE_PREFIX: 'hazimunka_state_v2_'
+        };
 
-        let db = null;
-        let auth = null;
-        let currentUser = null;
-        let unsubscribeMeta = null;
-        let unsubscribeEntries = null;
-
-        const ROOM_STORAGE_KEY = 'hazimunka_room_code';
-
-        // Alapértelmezett népszerű sablonok logikus pontértékkel
         const DEFAULT_TEMPLATES = [
-            { name: 'Mosogatás', points: 2, icon: '🍽️' },
-            { name: 'Porszívózás', points: 3, icon: '🧹' },
-            { name: 'Mosás', points: 2, icon: '🧺' },
-            { name: 'Teregetés', points: 2, icon: '🌬️' },
-            { name: 'Főzés', points: 4, icon: '🍳' },
-            { name: 'Szemétlevitel', points: 1, icon: '🗑️' },
-            { name: 'Bevásárlás', points: 3, icon: '🛒' },
-            { name: 'Fürdő takarítás', points: 5, icon: '🛁' },
-            { name: 'Kutyasétáltatás', points: 3, icon: '🐕' },
-            { name: 'Vasalás', points: 3, icon: '👕' },
+            { id: 'tpl-1', icon: '🍽️', name: 'Mosogatás', points: 2 },
+            { id: 'tpl-2', icon: '🧹', name: 'Porszívózás', points: 3 },
+            { id: 'tpl-3', icon: '🧺', name: 'Mosás', points: 2 },
+            { id: 'tpl-4', icon: '🌬️', name: 'Teregetés', points: 2 },
+            { id: 'tpl-5', icon: '🍳', name: 'Főzés', points: 4 },
+            { id: 'tpl-6', icon: '🗑️', name: 'Szemétlevitel', points: 1 },
+            { id: 'tpl-7', icon: '🛒', name: 'Bevásárlás', points: 3 },
+            { id: 'tpl-8', icon: '🛁', name: 'Fürdő takarítás', points: 5 },
+            { id: 'tpl-9', icon: '🐕', name: 'Kutyasétáltatás', points: 3 },
+            { id: 'tpl-10', icon: '👕', name: 'Vasalás', points: 3 },
         ];
 
-        // Segédfüggvény: mai dátum YYYY-MM-DD formátumban
+        function cloneDefaultTemplates() {
+            return DEFAULT_TEMPLATES.map(t => ({ ...t }));
+        }
+
         function getTodayStr(offsetDays = 0) {
             const d = new Date();
             d.setDate(d.getDate() + offsetDays);
-            const year = d.getFullYear();
-            const month = String(d.getMonth() + 1).padStart(2, '0');
-            const day = String(d.getDate()).padStart(2, '0');
-            return `${year}-${month}-${day}`;
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
         }
 
-        // 6 karakteres egyedi háztartás kód generálása
         function generateRoomCode() {
             const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
             let code = '';
@@ -463,32 +553,42 @@
             return code;
         }
 
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
         // Alkalmazás állapota
         let state = {
-            roomCode: null,
+            roomCode: 'KOZOS1',
             names: { p1: 'Én', p2: 'Asszony' },
+            templates: cloneDefaultTemplates(),
             entries: [],
             selectedPerson: 'p1',
             selectedPoints: 2,
-            periodFilter: 'week', // 'today' | 'week' | 'month' | 'all'
-            personFilter: 'all',  // 'all' | 'p1' | 'p2'
+            periodFilter: 'week',
+            personFilter: 'all',
+            editingTemplateId: null,
+            syncActive: false,
         };
 
+        let rtdb = null;
+        let activeDbRef = null;
         let confirmCallback = null;
-
-        // Rövid értesítés megjelenítése (Toast)
         let toastTimer = null;
+
         function showToast(msg) {
             const toast = document.getElementById('toast');
             toast.textContent = msg;
             toast.classList.remove('hidden');
             clearTimeout(toastTimer);
-            toastTimer = setTimeout(() => {
-                toast.classList.add('hidden');
-            }, 2600);
+            toastTimer = setTimeout(() => toast.classList.add('hidden'), 2600);
         }
 
-        // Szöveg másolása vágólapra (iFrame-barát módszerrel)
         function copyToClipboard(text) {
             const temp = document.createElement('textarea');
             temp.value = text;
@@ -499,13 +599,522 @@
             try {
                 document.execCommand('copy');
                 showToast(`Kód kimásolva: ${text}`);
-            } catch (err) {
+            } catch {
                 showToast('Nem sikerült a másolás.');
             }
             document.body.removeChild(temp);
         }
 
-        // Megerősítő ablak
+        function getLocalStateKey(roomCode) {
+            return `${STORAGE_KEYS.STATE_PREFIX}${roomCode}`;
+        }
+
+        function saveLocalState() {
+            try {
+                const payload = {
+                    names: state.names,
+                    templates: state.templates,
+                    entries: state.entries,
+                };
+                localStorage.setItem(getLocalStateKey(state.roomCode), JSON.stringify(payload));
+            } catch (err) {
+                console.warn('localStorage mentési hiba:', err);
+            }
+        }
+
+        function loadLocalState(roomCode) {
+            try {
+                const raw = localStorage.getItem(getLocalStateKey(roomCode));
+                if (!raw) {
+                    state.names = { p1: 'Én', p2: 'Asszony' };
+                    state.templates = cloneDefaultTemplates();
+                    state.entries = [];
+                    return;
+                }
+                const parsed = JSON.parse(raw);
+                state.names = {
+                    p1: parsed.names?.p1 || 'Én',
+                    p2: parsed.names?.p2 || 'Asszony',
+                };
+                state.templates = Array.isArray(parsed.templates) && parsed.templates.length
+                    ? parsed.templates
+                    : cloneDefaultTemplates();
+                state.entries = Array.isArray(parsed.entries) ? parsed.entries : [];
+            } catch {
+                state.templates = cloneDefaultTemplates();
+                state.entries = [];
+            }
+        }
+
+        function getEffectiveFirebaseConfig() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEYS.FB_CONFIG);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (parsed && parsed.apiKey && parsed.databaseURL) return parsed;
+                }
+            } catch {}
+
+            const globalCfg = window.HAZIMUNKA_FIREBASE_CONFIG;
+            if (globalCfg && globalCfg.apiKey && globalCfg.databaseURL) {
+                return globalCfg;
+            }
+            return null;
+        }
+
+        async function connectFirebaseRoom(roomCode) {
+            const cfg = getEffectiveFirebaseConfig();
+            if (!cfg) {
+                state.syncActive = false;
+                updateSyncBadge();
+                return;
+            }
+
+            try {
+                if (activeDbRef) {
+                    off(activeDbRef);
+                    activeDbRef = null;
+                }
+                for (const app of getApps()) {
+                    await deleteApp(app);
+                }
+                const app = initializeApp(cfg);
+                rtdb = getDatabase(app);
+                const roomRef = ref(rtdb, `households/${roomCode}`);
+                activeDbRef = roomRef;
+
+                onValue(roomRef, (snapshot) => {
+                    state.syncActive = true;
+                    updateSyncBadge();
+                    const val = snapshot.val();
+                    if (!val) {
+                        // Első szinkron: feltöltjük a helyi állapotot a szobába
+                        syncRoomToFirebase();
+                        return;
+                    }
+                    if (val.names) {
+                        state.names = {
+                            p1: val.names.p1 || 'Én',
+                            p2: val.names.p2 || 'Asszony',
+                        };
+                    }
+                    if (Array.isArray(val.templates) && val.templates.length) {
+                        state.templates = val.templates;
+                    }
+                    if (val.entries && typeof val.entries === 'object') {
+                        state.entries = Object.entries(val.entries).map(([id, item]) => ({
+                            id,
+                            ...item,
+                        }));
+                    } else {
+                        state.entries = [];
+                    }
+                    saveLocalState();
+                    renderAll();
+                }, (err) => {
+                    console.warn('Firebase olvasási hiba, fallback helyi módra:', err);
+                    state.syncActive = false;
+                    updateSyncBadge();
+                });
+            } catch (err) {
+                console.warn('Firebase inicializálási hiba, fallback helyi módra:', err);
+                state.syncActive = false;
+                updateSyncBadge();
+            }
+        }
+
+        async function syncRoomToFirebase() {
+            saveLocalState();
+            if (!rtdb || !state.syncActive) return;
+            try {
+                await set(ref(rtdb, `households/${state.roomCode}/names`), state.names);
+                await set(ref(rtdb, `households/${state.roomCode}/templates`), state.templates);
+            } catch (err) {
+                console.warn('Firebase meta szinkron hiba:', err);
+            }
+        }
+
+        async function addEntry(entry) {
+            const localId = 'loc-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
+            const newEntry = { id: localId, ...entry };
+            state.entries.push(newEntry);
+            saveLocalState();
+            renderStats();
+            renderList();
+
+            if (rtdb && state.syncActive) {
+                try {
+                    const listRef = ref(rtdb, `households/${state.roomCode}/entries`);
+                    await push(listRef, entry);
+                } catch (err) {
+                    console.warn('Firebase mentési hiba:', err);
+                }
+            }
+        }
+
+        async function deleteEntry(id) {
+            state.entries = state.entries.filter(e => e.id !== id);
+            saveLocalState();
+            renderStats();
+            renderList();
+
+            if (rtdb && state.syncActive && !String(id).startsWith('loc-')) {
+                try {
+                    await remove(ref(rtdb, `households/${state.roomCode}/entries/${id}`));
+                } catch (err) {
+                    console.warn('Firebase törlési hiba:', err);
+                }
+            }
+        }
+
+        async function clearAllEntries() {
+            state.entries = [];
+            saveLocalState();
+            renderStats();
+            renderList();
+
+            if (rtdb && state.syncActive) {
+                try {
+                    await remove(ref(rtdb, `households/${state.roomCode}/entries`));
+                } catch (err) {
+                    console.warn('Firebase törlési hiba:', err);
+                }
+            }
+        }
+
+        function updateSyncBadge() {
+            const btn = document.getElementById('openRoomBtn');
+            const dot = document.getElementById('syncDot');
+            const label = document.getElementById('syncModeLabel');
+            const banner = document.getElementById('offlineBanner');
+            const subtitle = document.getElementById('roomModalSubtitle');
+
+            document.getElementById('headerRoomCode').textContent = state.roomCode;
+            document.getElementById('modalRoomCodeDisplay').textContent = state.roomCode;
+
+            if (state.syncActive) {
+                btn.className = 'inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-bold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/80 active:scale-95 transition';
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
+                label.textContent = 'Élő szinkron';
+                banner.classList.add('hidden');
+                subtitle.textContent = 'Firebase Realtime Database · Élő szinkron aktív';
+            } else {
+                btn.className = 'inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-bold text-amber-900 bg-amber-50 hover:bg-amber-100 border border-amber-200/80 active:scale-95 transition';
+                dot.className = 'w-2 h-2 rounded-full bg-amber-500';
+                label.textContent = 'Helyi mód';
+                banner.classList.remove('hidden');
+                subtitle.textContent = 'Helyi / offline mód (localStorage)';
+            }
+        }
+
+        // Időszak szűrő
+        function isInPeriod(dateStr, period) {
+            if (period === 'all') return true;
+            const today = getTodayStr(0);
+            if (period === 'today') return dateStr === today;
+
+            const [y, m, d] = String(dateStr || '').split('-').map(Number);
+            if (!y || !m || !d) return false;
+            const entryDate = new Date(y, m - 1, d);
+            const now = new Date();
+            now.setHours(0, 0, 0, 0);
+
+            if (period === 'week') {
+                const day = now.getDay();
+                const diffToMonday = day === 0 ? -6 : 1 - day;
+                const monday = new Date(now);
+                monday.setDate(now.getDate() + diffToMonday);
+                const sunday = new Date(monday);
+                sunday.setDate(monday.getDate() + 6);
+                return entryDate >= monday && entryDate <= sunday;
+            }
+            if (period === 'month') {
+                return entryDate.getFullYear() === now.getFullYear() && entryDate.getMonth() === now.getMonth();
+            }
+            return true;
+        }
+
+        function formatDisplayDate(dateStr, createdAt) {
+            let timePart = '';
+            if (createdAt) {
+                const t = new Date(createdAt);
+                if (!Number.isNaN(t.getTime())) {
+                    timePart = ` · ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`;
+                }
+            }
+            if (dateStr === getTodayStr(0)) return `Ma${timePart}`;
+            if (dateStr === getTodayStr(-1)) return `Tegnap${timePart}`;
+            const [y, m, d] = String(dateStr).split('-').map(Number);
+            const dt = new Date(y, (m || 1) - 1, d || 1);
+            return `${dt.toLocaleDateString('hu-HU', { month: 'short', day: 'numeric' })}${timePart}`;
+        }
+
+        // Renderelők
+        function renderNames() {
+            const { p1, p2 } = state.names;
+            document.getElementById('statNameP1').textContent = p1;
+            document.getElementById('statNameP2').textContent = p2;
+            document.getElementById('btnNameP1').textContent = p1;
+            document.getElementById('btnNameP2').textContent = p2;
+            document.getElementById('filterNameP1').textContent = p1;
+            document.getElementById('filterNameP2').textContent = p2;
+        }
+
+        function renderTemplates() {
+            const container = document.getElementById('templateContainer');
+            if (!state.templates.length) {
+                container.innerHTML = `<p class="text-xs text-slate-400">Nincs sablon. Kattints a <strong>+ Új sablon</strong> gombra!</p>`;
+                return;
+            }
+            container.innerHTML = state.templates.map(tpl => `
+                <button type="button"
+                    data-tpl-id="${escapeHtml(tpl.id)}"
+                    class="tpl-btn inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 text-xs font-semibold transition border border-slate-200/70">
+                    <span>${escapeHtml(tpl.icon || '✨')}</span>
+                    <span>${escapeHtml(tpl.name)}</span>
+                    <span class="text-[10px] font-bold text-slate-400 ml-0.5">${Number(tpl.points) || 1}p</span>
+                </button>
+            `).join('');
+
+            container.querySelectorAll('.tpl-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const tpl = state.templates.find(t => t.id === btn.dataset.tplId);
+                    if (!tpl) return;
+                    document.getElementById('taskName').value = tpl.name;
+                    state.selectedPoints = Math.min(5, Math.max(1, Number(tpl.points) || 2));
+                    renderPointsSelector();
+                });
+            });
+        }
+
+        function renderTemplateEditorList() {
+            const list = document.getElementById('templateEditorList');
+            if (!state.templates.length) {
+                list.innerHTML = `<p class="text-sm text-slate-500 text-center py-6">Még nincs sablon. Adj hozzá egyet fent!</p>`;
+                return;
+            }
+            list.innerHTML = state.templates.map(tpl => `
+                <div class="flex items-center justify-between gap-3 p-3 rounded-2xl border border-slate-200/80 bg-slate-50/70">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="text-xl shrink-0">${escapeHtml(tpl.icon || '✨')}</span>
+                        <div class="min-w-0">
+                            <p class="font-bold text-sm text-slate-800 truncate">${escapeHtml(tpl.name)}</p>
+                            <p class="text-xs font-semibold text-slate-500">${Number(tpl.points) || 1} pont</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" data-edit-tpl="${escapeHtml(tpl.id)}" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-xs font-bold text-slate-700 transition">
+                            Szerkeszt
+                        </button>
+                        <button type="button" data-del-tpl="${escapeHtml(tpl.id)}" class="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-xs font-bold text-rose-600 transition">
+                            Töröl
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+
+            list.querySelectorAll('[data-edit-tpl]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const tpl = state.templates.find(t => t.id === btn.dataset.editTpl);
+                    if (!tpl) return;
+                    state.editingTemplateId = tpl.id;
+                    document.getElementById('templateFormTitle').textContent = 'Sablon szerkesztése';
+                    document.getElementById('cancelTemplateEditBtn').classList.remove('hidden');
+                    document.getElementById('tplIconInput').value = tpl.icon || '✨';
+                    document.getElementById('tplNameInput').value = tpl.name;
+                    document.getElementById('tplPointsInput').value = String(tpl.points || 2);
+                    document.getElementById('saveTemplateBtn').textContent = 'Módosítás mentése';
+                });
+            });
+
+            list.querySelectorAll('[data-del-tpl]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const id = btn.dataset.delTpl;
+                    state.templates = state.templates.filter(t => t.id !== id);
+                    if (state.editingTemplateId === id) resetTemplateForm();
+                    syncRoomToFirebase();
+                    renderTemplates();
+                    renderTemplateEditorList();
+                    showToast('Sablon törölve.');
+                });
+            });
+        }
+
+        function resetTemplateForm() {
+            state.editingTemplateId = null;
+            document.getElementById('templateFormTitle').textContent = 'Új sablon hozzáadása';
+            document.getElementById('cancelTemplateEditBtn').classList.add('hidden');
+            document.getElementById('tplIconInput').value = '🧽';
+            document.getElementById('tplNameInput').value = '';
+            document.getElementById('tplPointsInput').value = '2';
+            document.getElementById('saveTemplateBtn').textContent = 'Sablon mentése';
+        }
+
+        function openTemplatesModal(focusNew = false) {
+            resetTemplateForm();
+            renderTemplateEditorList();
+            const modal = document.getElementById('templatesModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            if (focusNew) {
+                setTimeout(() => document.getElementById('tplNameInput').focus(), 50);
+            }
+        }
+
+        function closeTemplatesModal() {
+            const modal = document.getElementById('templatesModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function renderPersonSelector() {
+            const btn1 = document.getElementById('selectP1');
+            const btn2 = document.getElementById('selectP2');
+            if (state.selectedPerson === 'p1') {
+                btn1.className = 'person-select-btn flex items-center justify-center gap-2 py-3.5 px-3 rounded-2xl border-2 border-p1-500 bg-p1-50 text-p1-700 font-bold text-sm sm:text-base transition shadow-sm';
+                btn2.className = 'person-select-btn flex items-center justify-center gap-2 py-3.5 px-3 rounded-2xl border-2 border-slate-200 bg-white text-slate-500 hover:bg-slate-50 font-semibold text-sm sm:text-base transition';
+            } else {
+                btn2.className = 'person-select-btn flex items-center justify-center gap-2 py-3.5 px-3 rounded-2xl border-2 border-p2-500 bg-p2-50 text-p2-700 font-bold text-sm sm:text-base transition shadow-sm';
+                btn1.className = 'person-select-btn flex items-center justify-center gap-2 py-3.5 px-3 rounded-2xl border-2 border-slate-200 bg-white text-slate-500 hover:bg-slate-50 font-semibold text-sm sm:text-base transition';
+            }
+        }
+
+        function renderPointsSelector() {
+            document.querySelectorAll('.pt-btn').forEach(btn => {
+                const val = Number(btn.dataset.points);
+                btn.className = val === state.selectedPoints
+                    ? 'pt-btn flex-1 py-2 rounded-xl border-2 border-slate-900 bg-slate-900 text-white text-sm font-bold transition shadow-sm'
+                    : 'pt-btn flex-1 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 text-sm font-bold transition';
+            });
+        }
+
+        function renderFilters() {
+            document.querySelectorAll('.period-btn').forEach(btn => {
+                btn.className = btn.dataset.period === state.periodFilter
+                    ? 'period-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-white text-slate-900 shadow-sm transition'
+                    : 'period-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-500 hover:text-slate-800 transition';
+            });
+            document.querySelectorAll('.person-filter-btn').forEach(btn => {
+                const f = btn.dataset.personFilter;
+                if (f === state.personFilter) {
+                    if (f === 'p1') btn.className = 'person-filter-btn px-3 py-1 rounded-lg text-xs font-bold bg-p1-100 text-p1-700 transition whitespace-nowrap';
+                    else if (f === 'p2') btn.className = 'person-filter-btn px-3 py-1 rounded-lg text-xs font-bold bg-p2-100 text-p2-700 transition whitespace-nowrap';
+                    else btn.className = 'person-filter-btn px-3 py-1 rounded-lg text-xs font-bold bg-slate-900 text-white transition whitespace-nowrap';
+                } else {
+                    btn.className = 'person-filter-btn px-3 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap';
+                }
+            });
+        }
+
+        function renderStats() {
+            const entries = state.entries.filter(e => isInPeriod(e.date, state.periodFilter));
+            let p1Pts = 0, p2Pts = 0, p1Cnt = 0, p2Cnt = 0;
+            entries.forEach(e => {
+                if (e.person === 'p1') { p1Pts += Number(e.points) || 0; p1Cnt++; }
+                else { p2Pts += Number(e.points) || 0; p2Cnt++; }
+            });
+            const total = p1Pts + p2Pts;
+            const p1Pct = total > 0 ? Math.round((p1Pts / total) * 100) : 50;
+            const p2Pct = 100 - p1Pct;
+
+            document.getElementById('statPointsP1').textContent = p1Pts;
+            document.getElementById('statPointsP2').textContent = p2Pts;
+            document.getElementById('statCountP1').textContent = p1Cnt;
+            document.getElementById('statCountP2').textContent = p2Cnt;
+            document.getElementById('statPctP1').textContent = `${p1Pct}%`;
+            document.getElementById('statPctP2').textContent = `${p2Pct}%`;
+            document.getElementById('barP1').style.width = `${p1Pct}%`;
+            document.getElementById('barP2').style.width = `${p2Pct}%`;
+
+            const statusEl = document.getElementById('statusMessage');
+            if (total === 0) {
+                statusEl.textContent = 'Még nincs pont ebben az időszakban.';
+                statusEl.className = 'text-sm font-medium text-slate-500 mt-0.5';
+            } else if (p1Pts === p2Pts) {
+                statusEl.textContent = '⚖️ Teljes az egyensúly! Szép csapatmunka!';
+                statusEl.className = 'text-sm font-bold text-emerald-600 mt-0.5';
+            } else if (p1Pts > p2Pts) {
+                statusEl.textContent = `${state.names.p1} vezet ${p1Pts - p2Pts} ponttal! 👏`;
+                statusEl.className = 'text-sm font-semibold text-p1-600 mt-0.5';
+            } else {
+                statusEl.textContent = `${state.names.p2} vezet ${p2Pts - p1Pts} ponttal! 👏`;
+                statusEl.className = 'text-sm font-semibold text-p2-600 mt-0.5';
+            }
+        }
+
+        function renderList() {
+            const listEl = document.getElementById('choreList');
+            const emptyEl = document.getElementById('emptyState');
+
+            const filtered = state.entries
+                .filter(e => isInPeriod(e.date, state.periodFilter))
+                .filter(e => state.personFilter === 'all' || e.person === state.personFilter)
+                .sort((a, b) => {
+                    if (b.date !== a.date) return String(b.date).localeCompare(String(a.date));
+                    return (b.createdAt || 0) - (a.createdAt || 0);
+                });
+
+            document.getElementById('logCountBadge').textContent = filtered.length;
+
+            if (!filtered.length) {
+                listEl.innerHTML = '';
+                emptyEl.classList.remove('hidden');
+                return;
+            }
+            emptyEl.classList.add('hidden');
+            listEl.innerHTML = filtered.map(entry => {
+                const isP1 = entry.person === 'p1';
+                const badgeClass = isP1 ? 'bg-p1-50 text-p1-700 border-p1-100' : 'bg-p2-50 text-p2-700 border-p2-100';
+                const dotClass = isP1 ? 'bg-p1-500' : 'bg-p2-500';
+                const personName = isP1 ? state.names.p1 : state.names.p2;
+
+                return `
+                    <div class="flex items-center justify-between gap-3 p-3.5 rounded-2xl border border-slate-100 bg-slate-50/60 hover:bg-white hover:border-slate-200 transition">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <span class="w-2.5 h-2.5 rounded-full shrink-0 ${dotClass}"></span>
+                            <div class="min-w-0">
+                                <p class="font-bold text-slate-800 text-sm truncate">${escapeHtml(entry.task)}</p>
+                                <div class="flex items-center gap-2 mt-0.5 flex-wrap">
+                                    <span class="text-[11px] font-bold px-2 py-0.5 rounded-md border ${badgeClass}">${escapeHtml(personName)}</span>
+                                    <span class="text-xs font-medium text-slate-400">${formatDisplayDate(entry.date, entry.createdAt)}</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <span class="px-2.5 py-1 rounded-xl bg-white border border-slate-200 text-slate-800 font-extrabold text-xs">+${Number(entry.points) || 1} p</span>
+                            <button type="button" data-delete-id="${escapeHtml(entry.id)}" title="Törlés"
+                                class="delete-btn w-8 h-8 rounded-xl flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            listEl.querySelectorAll('.delete-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const id = btn.dataset.deleteId;
+                    openConfirm('Bejegyzés törlése', 'Biztosan törölni szeretnéd ezt az elvégzett házimunkát?', async () => {
+                        await deleteEntry(id);
+                        showToast('Bejegyzés törölve.');
+                    });
+                });
+            });
+        }
+
+        function renderAll() {
+            updateSyncBadge();
+            renderNames();
+            renderTemplates();
+            renderPersonSelector();
+            renderPointsSelector();
+            renderFilters();
+            renderStats();
+            renderList();
+        }
+
         function openConfirm(title, message, onAccept) {
             document.getElementById('confirmTitle').textContent = title;
             document.getElementById('confirmMessage').textContent = message;
@@ -522,358 +1131,13 @@
             confirmCallback = null;
         }
 
-        // Háztartás modal kezelése
-        function openRoomModal(allowClose = true) {
-            const modal = document.getElementById('roomModal');
-            const closeBtn = document.getElementById('closeRoomBtn');
-            const currentCard = document.getElementById('currentRoomCard');
-
-            if (allowClose && state.roomCode) {
-                closeBtn.classList.remove('hidden');
-            } else {
-                closeBtn.classList.add('hidden');
-            }
-
-            if (state.roomCode) {
-                currentCard.classList.remove('hidden');
-                document.getElementById('modalRoomCodeDisplay').textContent = state.roomCode;
-            } else {
-                currentCard.classList.add('hidden');
-            }
-
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-        }
-
-        function closeRoomModal() {
-            const modal = document.getElementById('roomModal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-        }
-
-        // Valós idejű szinkronizáció elindítása az adott háztartás kódra
-        function subscribeToRoom(roomCode) {
-            if (!db || !currentUser || !roomCode) return;
-
-            // Előző figyelők leállítása
-            if (unsubscribeMeta) unsubscribeMeta();
-            if (unsubscribeEntries) unsubscribeEntries();
-
-            state.roomCode = roomCode.toUpperCase();
-            localStorage.setItem(ROOM_STORAGE_KEY, state.roomCode);
-            document.getElementById('headerRoomCode').textContent = state.roomCode;
-
-            // 1. Háztartás neveinek figyelése (publikus útvonalon, hogy mindkét telefon lássa)
-            const metaRef = doc(db, 'artifacts', appId, 'public', 'data', `room_meta_${state.roomCode}`, 'settings');
-            unsubscribeMeta = onSnapshot(metaRef, (docSnap) => {
-                if (docSnap.exists()) {
-                    const data = docSnap.data();
-                    if (data.names) {
-                        state.names = data.names;
-                        renderNames();
-                        renderStats();
-                        renderList();
-                    }
-                }
-            }, (error) => {
-                console.error('Meta szinkron hiba:', error);
-            });
-
-            // 2. Elvégzett feladatok figyelése
-            const entriesCol = collection(db, 'artifacts', appId, 'public', 'data', `room_entries_${state.roomCode}`);
-            unsubscribeEntries = onSnapshot(entriesCol, (snapshot) => {
-                const items = [];
-                snapshot.forEach((docItem) => {
-                    items.push({ id: docItem.id, ...docItem.data() });
-                });
-                state.entries = items;
-                renderAll();
-            }, (error) => {
-                console.error('Feladatok szinkron hiba:', error);
-                showToast('Szinkronizációs hiba történt.');
-            });
-        }
-
-        // Időszak alapú szűrés ellenőrzése
-        function isInPeriod(dateStr, period) {
-            if (period === 'all') return true;
-            const today = getTodayStr(0);
-            if (period === 'today') return dateStr === today;
-
-            const [y, m, d] = dateStr.split('-').map(Number);
-            const entryDate = new Date(y, m - 1, d);
-            const now = new Date();
-            now.setHours(0, 0, 0, 0);
-
-            if (period === 'week') {
-                const dayOfWeek = now.getDay();
-                const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
-                const monday = new Date(now);
-                monday.setDate(now.getDate() + diffToMonday);
-                const sunday = new Date(monday);
-                sunday.setDate(monday.getDate() + 6);
-                return entryDate >= monday && entryDate <= sunday;
-            }
-
-            if (period === 'month') {
-                return entryDate.getFullYear() === now.getFullYear() &&
-                       entryDate.getMonth() === now.getMonth();
-            }
-
-            return true;
-        }
-
-        // Magyar dátum formázása
-        function formatDisplayDate(dateStr, createdAt) {
-            let timePart = '';
-            if (createdAt) {
-                const t = new Date(createdAt);
-                timePart = ` · ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`;
-            }
-            if (dateStr === getTodayStr(0)) return `Ma${timePart}`;
-            if (dateStr === getTodayStr(-1)) return `Tegnap${timePart}`;
-            const [y, m, d] = dateStr.split('-').map(Number);
-            const dt = new Date(y, m - 1, d);
-            return `${dt.toLocaleDateString('hu-HU', { month: 'short', day: 'numeric' })}${timePart}`;
-        }
-
-        // Nevek frissítése
-        function renderNames() {
-            const { p1, p2 } = state.names;
-            document.getElementById('statNameP1').textContent = p1;
-            document.getElementById('statNameP2').textContent = p2;
-            document.getElementById('btnNameP1').textContent = p1;
-            document.getElementById('btnNameP2').textContent = p2;
-            document.getElementById('filterNameP1').textContent = p1;
-            document.getElementById('filterNameP2').textContent = p2;
-        }
-
-        // Gyors sablonok kirajzolása
-        function renderTemplates() {
-            const container = document.getElementById('templateContainer');
-            container.innerHTML = DEFAULT_TEMPLATES.map(tpl => `
-                <button type="button"
-                    data-tpl-name="${tpl.name}"
-                    data-tpl-points="${tpl.points}"
-                    class="tpl-btn inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 text-xs font-semibold transition border border-slate-200/70">
-                    <span>${tpl.icon}</span>
-                    <span>${tpl.name}</span>
-                    <span class="text-[10px] font-bold text-slate-400 ml-0.5">${tpl.points}p</span>
-                </button>
-            `).join('');
-
-            container.querySelectorAll('.tpl-btn').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    document.getElementById('taskName').value = btn.dataset.tplName;
-                    state.selectedPoints = parseInt(btn.dataset.tplPoints, 10);
-                    renderPointsSelector();
-                });
-            });
-        }
-
-        // Ki végezte el gombok
-        function renderPersonSelector() {
-            const btn1 = document.getElementById('selectP1');
-            const btn2 = document.getElementById('selectP2');
-
-            if (state.selectedPerson === 'p1') {
-                btn1.className = 'person-select-btn flex items-center justify-center gap-2 py-3.5 px-3 rounded-2xl border-2 border-p1-500 bg-p1-50 text-p1-700 font-bold text-sm sm:text-base transition shadow-sm';
-                btn2.className = 'person-select-btn flex items-center justify-center gap-2 py-3.5 px-3 rounded-2xl border-2 border-slate-200 bg-white text-slate-500 hover:bg-slate-50 font-semibold text-sm sm:text-base transition';
-            } else {
-                btn2.className = 'person-select-btn flex items-center justify-center gap-2 py-3.5 px-3 rounded-2xl border-2 border-p2-500 bg-p2-50 text-p2-700 font-bold text-sm sm:text-base transition shadow-sm';
-                btn1.className = 'person-select-btn flex items-center justify-center gap-2 py-3.5 px-3 rounded-2xl border-2 border-slate-200 bg-white text-slate-500 hover:bg-slate-50 font-semibold text-sm sm:text-base transition';
-            }
-        }
-
-        // Pontválasztó gombok
-        function renderPointsSelector() {
-            document.querySelectorAll('.pt-btn').forEach(btn => {
-                const val = parseInt(btn.dataset.points, 10);
-                if (val === state.selectedPoints) {
-                    btn.className = 'pt-btn flex-1 py-2 rounded-xl border-2 border-slate-900 bg-slate-900 text-white text-sm font-bold transition shadow-sm';
-                } else {
-                    btn.className = 'pt-btn flex-1 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 text-sm font-bold transition';
-                }
-            });
-        }
-
-        // Időszak és személy szűrők
-        function renderFilters() {
-            document.querySelectorAll('.period-btn').forEach(btn => {
-                if (btn.dataset.period === state.periodFilter) {
-                    btn.className = 'period-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-white text-slate-900 shadow-sm transition';
-                } else {
-                    btn.className = 'period-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-500 hover:text-slate-800 transition';
-                }
-            });
-
-            document.querySelectorAll('.person-filter-btn').forEach(btn => {
-                const f = btn.dataset.personFilter;
-                if (f === state.personFilter) {
-                    if (f === 'p1') btn.className = 'person-filter-btn px-3 py-1 rounded-lg text-xs font-bold bg-p1-100 text-p1-700 transition whitespace-nowrap';
-                    else if (f === 'p2') btn.className = 'person-filter-btn px-3 py-1 rounded-lg text-xs font-bold bg-p2-100 text-p2-700 transition whitespace-nowrap';
-                    else btn.className = 'person-filter-btn px-3 py-1 rounded-lg text-xs font-bold bg-slate-900 text-white transition whitespace-nowrap';
-                } else {
-                    btn.className = 'person-filter-btn px-3 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap';
-                }
-            });
-        }
-
-        // Statisztikák frissítése
-        function renderStats() {
-            const periodEntries = state.entries.filter(e => isInPeriod(e.date, state.periodFilter));
-            let p1Points = 0, p2Points = 0, p1Count = 0, p2Count = 0;
-
-            periodEntries.forEach(e => {
-                if (e.person === 'p1') { p1Points += e.points; p1Count++; }
-                else { p2Points += e.points; p2Count++; }
-            });
-
-            const totalPoints = p1Points + p2Points;
-            let p1Pct = 50, p2Pct = 50;
-
-            if (totalPoints > 0) {
-                p1Pct = Math.round((p1Points / totalPoints) * 100);
-                p2Pct = 100 - p1Pct;
-            }
-
-            document.getElementById('statPointsP1').textContent = p1Points;
-            document.getElementById('statPointsP2').textContent = p2Points;
-            document.getElementById('statCountP1').textContent = p1Count;
-            document.getElementById('statCountP2').textContent = p2Count;
-            document.getElementById('statPctP1').textContent = `${p1Pct}%`;
-            document.getElementById('statPctP2').textContent = `${p2Pct}%`;
-
-            document.getElementById('barP1').style.width = `${p1Pct}%`;
-            document.getElementById('barP2').style.width = `${p2Pct}%`;
-
-            const statusEl = document.getElementById('statusMessage');
-            if (totalPoints === 0) {
-                statusEl.textContent = 'Még nincs pont ebben az időszakban.';
-                statusEl.className = 'text-sm font-medium text-slate-500 mt-0.5';
-            } else if (p1Points === p2Points) {
-                statusEl.textContent = '⚖️ Teljes az egyensúly! Szép csapatmunka!';
-                statusEl.className = 'text-sm font-bold text-emerald-600 mt-0.5';
-            } else if (p1Points > p2Points) {
-                const diff = p1Points - p2Points;
-                statusEl.textContent = `${state.names.p1} vezet ${diff} ponttal! 👏`;
-                statusEl.className = 'text-sm font-semibold text-p1-600 mt-0.5';
-            } else {
-                const diff = p2Points - p1Points;
-                statusEl.textContent = `${state.names.p2} vezet ${diff} ponttal! 👏`;
-                statusEl.className = 'text-sm font-semibold text-p2-600 mt-0.5';
-            }
-        }
-
-        // Lista kirajzolása
-        function renderList() {
-            const listEl = document.getElementById('choreList');
-            const emptyEl = document.getElementById('emptyState');
-
-            const filtered = state.entries
-                .filter(e => isInPeriod(e.date, state.periodFilter))
-                .filter(e => state.personFilter === 'all' || e.person === state.personFilter)
-                .sort((a, b) => {
-                    if (b.date !== a.date) return b.date.localeCompare(a.date);
-                    return (b.createdAt || 0) - (a.createdAt || 0);
-                });
-
-            document.getElementById('logCountBadge').textContent = filtered.length;
-
-            if (filtered.length === 0) {
-                listEl.innerHTML = '';
-                emptyEl.classList.remove('hidden');
-                return;
-            }
-
-            emptyEl.classList.add('hidden');
-            listEl.innerHTML = filtered.map(entry => {
-                const isP1 = entry.person === 'p1';
-                const badgeClass = isP1
-                    ? 'bg-p1-50 text-p1-700 border-p1-100'
-                    : 'bg-p2-50 text-p2-700 border-p2-100';
-                const dotClass = isP1 ? 'bg-p1-500' : 'bg-p2-500';
-                const personName = isP1 ? state.names.p1 : state.names.p2;
-
-                return `
-                    <div class="group flex items-center justify-between gap-3 p-3.5 rounded-2xl border border-slate-100 bg-slate-50/60 hover:bg-white hover:border-slate-200 hover:shadow-sm transition">
-                        <div class="flex items-center gap-3 min-w-0">
-                            <span class="w-2.5 h-2.5 rounded-full shrink-0 ${dotClass}"></span>
-                            <div class="min-w-0">
-                                <p class="font-bold text-slate-800 text-sm truncate">${escapeHtml(entry.task)}</p>
-                                <div class="flex items-center gap-2 mt-0.5 flex-wrap">
-                                    <span class="text-[11px] font-bold px-2 py-0.5 rounded-md border ${badgeClass}">${escapeHtml(personName)}</span>
-                                    <span class="text-xs font-medium text-slate-400">${formatDisplayDate(entry.date, entry.createdAt)}</span>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="flex items-center gap-2 shrink-0">
-                            <span class="px-2.5 py-1 rounded-xl bg-white border border-slate-200 text-slate-800 font-extrabold text-xs shadow-sm">+${entry.points} p</span>
-                            <button type="button" data-delete-id="${entry.id}" title="Törlés"
-                                class="delete-btn w-8 h-8 rounded-xl flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
-                                </svg>
-                            </button>
-                        </div>
-                    </div>
-                `;
-            }).join('');
-
-            listEl.querySelectorAll('.delete-btn').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    const id = btn.dataset.deleteId;
-                    openConfirm(
-                        'Bejegyzés törlése',
-                        'Biztosan törölni szeretnéd ezt az elvégzett házimunkát?',
-                        async () => {
-                            if (!db || !currentUser || !state.roomCode) return;
-                            try {
-                                const docRef = doc(db, 'artifacts', appId, 'public', 'data', `room_entries_${state.roomCode}`, id);
-                                await deleteDoc(docRef);
-                                showToast('Bejegyzés törölve.');
-                            } catch (err) {
-                                console.error('Törlési hiba:', err);
-                                showToast('Hiba a törlés során.');
-                            }
-                        }
-                    );
-                });
-            });
-        }
-
-        function escapeHtml(str) {
-            return String(str)
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#039;');
-        }
-
-        function renderAll() {
-            renderNames();
-            renderPersonSelector();
-            renderPointsSelector();
-            renderFilters();
-            renderStats();
-            renderList();
-        }
-
-        // Eseménykezelők bekötése
         function bindEvents() {
-            document.getElementById('selectP1').addEventListener('click', () => {
-                state.selectedPerson = 'p1';
-                renderPersonSelector();
-            });
-            document.getElementById('selectP2').addEventListener('click', () => {
-                state.selectedPerson = 'p2';
-                renderPersonSelector();
-            });
+            document.getElementById('selectP1').addEventListener('click', () => { state.selectedPerson = 'p1'; renderPersonSelector(); });
+            document.getElementById('selectP2').addEventListener('click', () => { state.selectedPerson = 'p2'; renderPersonSelector(); });
 
             document.querySelectorAll('.pt-btn').forEach(btn => {
                 btn.addEventListener('click', () => {
-                    state.selectedPoints = parseInt(btn.dataset.points, 10);
+                    state.selectedPoints = Number(btn.dataset.points);
                     renderPointsSelector();
                 });
             });
@@ -895,71 +1159,142 @@
                 });
             });
 
-            // Új házimunka mentése Firestore-ba
+            // Feladat mentése
             document.getElementById('choreForm').addEventListener('submit', async (e) => {
                 e.preventDefault();
-                if (!db || !currentUser || !state.roomCode) {
-                    openRoomModal(false);
-                    return;
-                }
-
                 const taskInput = document.getElementById('taskName');
                 const dateInput = document.getElementById('taskDate');
                 const task = taskInput.value.trim();
                 const date = dateInput.value || getTodayStr(0);
-
                 if (!task) return;
 
-                try {
-                    const entriesCol = collection(db, 'artifacts', appId, 'public', 'data', `room_entries_${state.roomCode}`);
-                    await addDoc(entriesCol, {
-                        person: state.selectedPerson,
-                        task,
-                        points: state.selectedPoints,
-                        date,
-                        createdAt: Date.now()
+                await addEntry({
+                    person: state.selectedPerson,
+                    task,
+                    points: state.selectedPoints,
+                    date,
+                    createdAt: Date.now(),
+                });
+                taskInput.value = '';
+                showToast(`Mentve: ${task} (+${state.selectedPoints} p)`);
+            });
+
+            // Sablonkezelő gombok
+            document.getElementById('openTemplatesHeaderBtn').addEventListener('click', () => openTemplatesModal(false));
+            document.getElementById('quickManageTemplatesBtn').addEventListener('click', () => openTemplatesModal(false));
+            document.getElementById('quickAddTemplateBtn').addEventListener('click', () => openTemplatesModal(true));
+            document.getElementById('closeTemplatesBtn').addEventListener('click', closeTemplatesModal);
+            document.getElementById('doneTemplatesBtn').addEventListener('click', closeTemplatesModal);
+            document.getElementById('cancelTemplateEditBtn').addEventListener('click', resetTemplateForm);
+
+            document.getElementById('templateForm').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const icon = document.getElementById('tplIconInput').value.trim() || '✨';
+                const name = document.getElementById('tplNameInput').value.trim();
+                const points = Math.min(5, Math.max(1, Number(document.getElementById('tplPointsInput').value) || 2));
+                if (!name) return;
+
+                if (state.editingTemplateId) {
+                    state.templates = state.templates.map(t =>
+                        t.id === state.editingTemplateId ? { ...t, icon, name, points } : t
+                    );
+                    showToast('Sablon frissítve!');
+                } else {
+                    state.templates.push({
+                        id: 'tpl-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+                        icon,
+                        name,
+                        points,
                     });
-                    taskInput.value = '';
-                    showToast(`Mentve: ${task} (+${state.selectedPoints} p)`);
-                } catch (err) {
-                    console.error('Mentési hiba:', err);
-                    showToast('Hiba történt a mentéskor.');
+                    showToast('Új sablon hozzáadva!');
                 }
+                syncRoomToFirebase();
+                resetTemplateForm();
+                renderTemplates();
+                renderTemplateEditorList();
             });
 
-            // Háztartás modal gombok
-            document.getElementById('openRoomBtn').addEventListener('click', () => openRoomModal(true));
-            document.getElementById('closeRoomBtn').addEventListener('click', closeRoomModal);
-            document.getElementById('copyRoomCodeBtn').addEventListener('click', () => {
-                if (state.roomCode) copyToClipboard(state.roomCode);
+            document.getElementById('resetTemplatesBtn').addEventListener('click', () => {
+                openConfirm(
+                    'Sablonok visszaállítása',
+                    'Visszaállítod az eredeti 10 alapértelmezett házimunka-sablont?',
+                    () => {
+                        state.templates = cloneDefaultTemplates();
+                        syncRoomToFirebase();
+                        resetTemplateForm();
+                        renderTemplates();
+                        renderTemplateEditorList();
+                        showToast('Alapértelmezett sablonok visszaállítva.');
+                    }
+                );
             });
 
-            document.getElementById('joinRoomForm').addEventListener('submit', (e) => {
+            // Háztartás & Firebase modal
+            const roomModal = document.getElementById('roomModal');
+            const openRoom = () => {
+                const cfg = getEffectiveFirebaseConfig() || {};
+                document.getElementById('fbApiKey').value = cfg.apiKey || '';
+                document.getElementById('fbDatabaseUrl').value = cfg.databaseURL || '';
+                document.getElementById('fbProjectId').value = cfg.projectId || '';
+                roomModal.classList.remove('hidden');
+                roomModal.classList.add('flex');
+            };
+            document.getElementById('openRoomBtn').addEventListener('click', openRoom);
+            document.getElementById('bannerConfigureBtn').addEventListener('click', openRoom);
+            document.getElementById('closeRoomBtn').addEventListener('click', () => {
+                roomModal.classList.add('hidden');
+                roomModal.classList.remove('flex');
+            });
+            document.getElementById('copyRoomCodeBtn').addEventListener('click', () => copyToClipboard(state.roomCode));
+
+            document.getElementById('joinRoomForm').addEventListener('submit', async (e) => {
                 e.preventDefault();
                 const code = document.getElementById('joinCodeInput').value.trim().toUpperCase();
-                if (code.length < 3) {
-                    showToast('Adj meg egy érvényes kódot!');
-                    return;
-                }
+                if (!code) return;
+                state.roomCode = code;
+                localStorage.setItem(STORAGE_KEYS.ROOM_CODE, code);
+                loadLocalState(code);
+                renderAll();
+                await connectFirebaseRoom(code);
                 document.getElementById('joinCodeInput').value = '';
-                subscribeToRoom(code);
-                closeRoomModal();
-                showToast(`Csatlakozva: ${code}`);
+                roomModal.classList.add('hidden');
+                roomModal.classList.remove('flex');
+                showToast(`Háztartás váltva: ${code}`);
             });
 
             document.getElementById('createRoomBtn').addEventListener('click', async () => {
-                const newCode = generateRoomCode();
-                subscribeToRoom(newCode);
-                if (db && currentUser) {
-                    try {
-                        const metaRef = doc(db, 'artifacts', appId, 'public', 'data', `room_meta_${newCode}`, 'settings');
-                        await setDoc(metaRef, { names: state.names });
-                    } catch (err) {
-                        console.error('Meta létrehozási hiba:', err);
-                    }
+                const code = generateRoomCode();
+                state.roomCode = code;
+                localStorage.setItem(STORAGE_KEYS.ROOM_CODE, code);
+                loadLocalState(code);
+                renderAll();
+                await connectFirebaseRoom(code);
+                copyToClipboard(code);
+            });
+
+            document.getElementById('firebaseConfigForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const apiKey = document.getElementById('fbApiKey').value.trim();
+                const databaseURL = document.getElementById('fbDatabaseUrl').value.trim();
+                const projectId = document.getElementById('fbProjectId').value.trim();
+                if (!apiKey || !databaseURL) {
+                    showToast('Add meg az apiKey és databaseURL mezőt!');
+                    return;
                 }
-                copyToClipboard(newCode);
-                openRoomModal(true);
+                localStorage.setItem(STORAGE_KEYS.FB_CONFIG, JSON.stringify({ apiKey, databaseURL, projectId }));
+                await connectFirebaseRoom(state.roomCode);
+                showToast('Firebase beállítás mentve.');
+            });
+
+            document.getElementById('clearFirebaseConfigBtn').addEventListener('click', () => {
+                localStorage.removeItem(STORAGE_KEYS.FB_CONFIG);
+                document.getElementById('fbApiKey').value = '';
+                document.getElementById('fbDatabaseUrl').value = '';
+                document.getElementById('fbProjectId').value = '';
+                state.syncActive = false;
+                rtdb = null;
+                updateSyncBadge();
+                showToast('Helyi Firebase beállítás törölve.');
             });
 
             // Beállítások modal
@@ -974,101 +1309,50 @@
                 settingsModal.classList.add('hidden');
                 settingsModal.classList.remove('flex');
             });
-            settingsModal.addEventListener('click', (e) => {
-                if (e.target === settingsModal) {
-                    settingsModal.classList.add('hidden');
-                    settingsModal.classList.remove('flex');
-                }
+            document.getElementById('openTemplatesFromSettingsBtn').addEventListener('click', () => {
+                settingsModal.classList.add('hidden');
+                settingsModal.classList.remove('flex');
+                openTemplatesModal(false);
             });
 
-            // Nevek mentése és szinkronizálása
-            document.getElementById('namesForm').addEventListener('submit', async (e) => {
+            document.getElementById('namesForm').addEventListener('submit', (e) => {
                 e.preventDefault();
-                const n1 = document.getElementById('inputNameP1').value.trim() || 'Én';
-                const n2 = document.getElementById('inputNameP2').value.trim() || 'Asszony';
-                state.names = { p1: n1, p2: n2 };
-
-                if (db && currentUser && state.roomCode) {
-                    try {
-                        const metaRef = doc(db, 'artifacts', appId, 'public', 'data', `room_meta_${state.roomCode}`, 'settings');
-                        await setDoc(metaRef, { names: state.names });
-                        showToast('Nevek szinkronizálva!');
-                    } catch (err) {
-                        console.error('Név mentési hiba:', err);
-                        showToast('Hiba a nevek mentésekor.');
-                    }
-                }
+                state.names = {
+                    p1: document.getElementById('inputNameP1').value.trim() || 'Én',
+                    p2: document.getElementById('inputNameP2').value.trim() || 'Asszony',
+                };
+                syncRoomToFirebase();
                 renderAll();
                 settingsModal.classList.add('hidden');
                 settingsModal.classList.remove('flex');
+                showToast('Nevek mentve!');
             });
 
-            // Összes adat törlése a közös háztartásból
             document.getElementById('clearAllDataBtn').addEventListener('click', () => {
                 settingsModal.classList.add('hidden');
                 settingsModal.classList.remove('flex');
-                openConfirm(
-                    'Minden bejegyzés törlése',
-                    'Biztosan törölni szeretnéd az összes bejegyzést a közös háztartásból? Ez mindkét eszközön törlődik!',
-                    async () => {
-                        if (!db || !currentUser || !state.roomCode) return;
-                        try {
-                            const entriesCol = collection(db, 'artifacts', appId, 'public', 'data', `room_entries_${state.roomCode}`);
-                            const snap = await getDocs(entriesCol);
-                            const promises = [];
-                            snap.forEach((d) => promises.push(deleteDoc(d.ref)));
-                            await Promise.all(promises);
-                            showToast('Minden bejegyzés törölve.');
-                        } catch (err) {
-                            console.error('Tömeges törlési hiba:', err);
-                            showToast('Hiba a törlés során.');
-                        }
-                    }
-                );
+                openConfirm('Minden bejegyzés törlése', 'Biztosan törölni szeretnéd az összes bejegyzést?', async () => {
+                    await clearAllEntries();
+                    showToast('Minden bejegyzés törölve.');
+                });
             });
 
             document.getElementById('confirmCancelBtn').addEventListener('click', closeConfirm);
-            document.getElementById('confirmAcceptBtn').addEventListener('click', () => {
-                if (typeof confirmCallback === 'function') confirmCallback();
+            document.getElementById('confirmAcceptBtn').addEventListener('click', async () => {
+                const cb = confirmCallback;
                 closeConfirm();
+                if (typeof cb === 'function') await cb();
             });
         }
 
-        // Indítás és hitelesítés
         async function initApp() {
             document.getElementById('taskDate').value = getTodayStr(0);
-            renderTemplates();
+            const savedRoom = localStorage.getItem(STORAGE_KEYS.ROOM_CODE) || 'KOZOS1';
+            state.roomCode = savedRoom;
+            loadLocalState(savedRoom);
             bindEvents();
             renderAll();
-
-            if (!firebaseConfig) {
-                showToast('Adatbázis konfiguráció nem elérhető.');
-                return;
-            }
-
-            try {
-                const app = initializeApp(firebaseConfig);
-                auth = getAuth(app);
-                db = getFirestore(app);
-
-                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                    await signInWithCustomToken(auth, __initial_auth_token);
-                } else {
-                    await signInAnonymously(auth);
-                }
-                currentUser = auth.currentUser;
-
-                // Korábbi háztartás kód betöltése localStorage-ból
-                const savedCode = localStorage.getItem(ROOM_STORAGE_KEY);
-                if (savedCode) {
-                    subscribeToRoom(savedCode);
-                } else {
-                    openRoomModal(false);
-                }
-            } catch (err) {
-                console.error('Inicializálási hiba:', err);
-                showToast('Hiba a csatlakozáskor.');
-            }
+            await connectFirebaseRoom(savedRoom);
         }
 
         window.addEventListener('DOMContentLoaded', initApp);
